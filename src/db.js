@@ -13,7 +13,7 @@ export async function openStore(config) {
     } finally {
       restoreWarnings();
     }
-    return new SqliteStore(path.join(stateDir, "northstar.sqlite"), config);
+    return new SqliteStore(path.join(stateDir, "northstar.sqlite"), config, DatabaseSync);
   } catch {
     return new JsonStore(path.join(stateDir, "northstar.json"), config);
   }
@@ -33,7 +33,7 @@ function suppressSqliteExperimentalWarning() {
 }
 
 class SqliteStore {
-  constructor(file, config) {
+  constructor(file, config, DatabaseSync) {
     this.kind = "sqlite";
     this.db = new DatabaseSync(file);
     this.db.exec(`
@@ -196,6 +196,99 @@ class SqliteStore {
       select * from ideas where rejected = 0 order by score desc, id desc limit ?
     `).all(limit).map(rowToIdea);
   }
+
+  listRuns({ limit = 20, status } = {}) {
+    const where = status ? "where status = ?" : "";
+    const params = status ? [status, limit] : [limit];
+    return this.db.prepare(`
+      select id, goal, niche, provider, status, created_at, completed_at
+      from runs ${where}
+      order by id desc
+      limit ?
+    `).all(...params);
+  }
+
+  listIdeas({
+    runId,
+    minScore,
+    minUniqueness,
+    minDistribution,
+    sort = "score",
+    includeRejected = false,
+    limit = 25
+  } = {}) {
+    const clauses = [];
+    const params = [];
+    if (!includeRejected) clauses.push("rejected = 0");
+    if (runId != null) {
+      clauses.push("run_id = ?");
+      params.push(runId);
+    }
+    if (minScore != null) {
+      clauses.push("score >= ?");
+      params.push(minScore);
+    }
+    if (minUniqueness != null) {
+      clauses.push("cast(json_extract(scores, '$.uniqueness') as integer) >= ?");
+      params.push(minUniqueness);
+    }
+    if (minDistribution != null) {
+      clauses.push("cast(json_extract(scores, '$.distribution') as integer) >= ?");
+      params.push(minDistribution);
+    }
+    const where = clauses.length ? `where ${clauses.join(" and ")}` : "";
+    const orderBy = sort === "recent"
+      ? "id desc"
+      : sort === "uniqueness"
+        ? "cast(json_extract(scores, '$.uniqueness') as integer) desc nulls last, score desc"
+        : "score desc, id desc";
+    params.push(limit);
+    return this.db.prepare(`
+      select id, run_id, name, pitch, score, scores, rejected, rejection_reason, created_at
+      from ideas ${where}
+      order by ${orderBy}
+      limit ?
+    `).all(...params).map(rowToIdeaSummary);
+  }
+
+  getIdea({ id, name }) {
+    if (id != null) {
+      const row = this.db.prepare("select * from ideas where id = ?").get(id);
+      return row ? rowToIdeaFull(row) : null;
+    }
+    if (name) {
+      const row = this.db.prepare(
+        "select * from ideas where name = ? order by id desc limit 1"
+      ).get(name);
+      return row ? rowToIdeaFull(row) : null;
+    }
+    return null;
+  }
+
+  searchSources({ query, runId, limit = 20 } = {}) {
+    const clauses = [];
+    const params = [];
+    if (query) {
+      clauses.push("(title like ? or text like ? or url like ?)");
+      const pat = `%${query}%`;
+      params.push(pat, pat, pat);
+    }
+    if (runId != null) {
+      clauses.push("run_id = ?");
+      params.push(runId);
+    }
+    const where = clauses.length ? `where ${clauses.join(" and ")}` : "";
+    params.push(limit);
+    return this.db.prepare(`
+      select id, run_id, source, title, url, date, signals, created_at
+      from sources ${where}
+      order by id desc
+      limit ?
+    `).all(...params).map((row) => ({
+      ...row,
+      signals: safeJson(row.signals, {})
+    }));
+  }
 }
 
 class JsonStore {
@@ -289,6 +382,39 @@ function rowToIdea(row) {
     citations: safeJson(row.citations, []),
     rejected: Boolean(row.rejected),
     rejectionReason: row.rejection_reason
+  };
+}
+
+function rowToIdeaSummary(row) {
+  return {
+    id: row.id,
+    run_id: row.run_id,
+    name: row.name,
+    pitch: row.pitch,
+    score: row.score,
+    scores: safeJson(row.scores, {}),
+    rejected: Boolean(row.rejected),
+    rejection_reason: row.rejection_reason,
+    created_at: row.created_at
+  };
+}
+
+function rowToIdeaFull(row) {
+  return {
+    id: row.id,
+    run_id: row.run_id,
+    name: row.name,
+    pitch: row.pitch,
+    score: row.score,
+    scores: safeJson(row.scores, {}),
+    critique: row.critique,
+    build_path: row.build_path,
+    next_action: row.next_action,
+    competitors: safeJson(row.competitors, []),
+    citations: safeJson(row.citations, []),
+    rejected: Boolean(row.rejected),
+    rejection_reason: row.rejection_reason,
+    created_at: row.created_at
   };
 }
 

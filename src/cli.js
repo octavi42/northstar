@@ -3,6 +3,7 @@ import { initConfig, loadOrInitConfig } from "./config.js";
 import { doctor } from "./doctor.js";
 import { runPipeline } from "./pipeline.js";
 import { printLeaderboard } from "./obsidian.js";
+import { startMcpServer } from "./mcp.js";
 
 const command = process.argv[2] ?? "help";
 const args = process.argv.slice(3);
@@ -31,6 +32,12 @@ async function main() {
     return;
   }
 
+  if (command === "mcp") {
+    const config = await loadOrInitConfig();
+    await startMcpServer(config);
+    return;
+  }
+
   console.log(`Northstar
 
 Usage:
@@ -38,6 +45,7 @@ Usage:
   northstar doctor
   northstar run [--goal "..."] [--long]
   northstar leaderboard
+  northstar mcp
 `);
 }
 
