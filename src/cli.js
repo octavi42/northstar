@@ -5,6 +5,7 @@ import { runPipeline } from "./pipeline.js";
 import { printLeaderboard } from "./obsidian.js";
 
 const command = process.argv[2] ?? "help";
+const args = process.argv.slice(3);
 
 async function main() {
   if (command === "init") {
@@ -20,7 +21,7 @@ async function main() {
 
   if (command === "run") {
     const config = await loadConfig();
-    await runPipeline(config);
+    await runPipeline(config, parseRunOptions(args));
     return;
   }
 
@@ -35,7 +36,7 @@ async function main() {
 Usage:
   northstar init
   northstar doctor
-  northstar run
+  northstar run [--goal "..."] [--long]
   northstar leaderboard
 `);
 }
@@ -44,3 +45,16 @@ main().catch((error) => {
   console.error(error.message);
   process.exit(1);
 });
+
+function parseRunOptions(values) {
+  const options = {};
+  for (let index = 0; index < values.length; index += 1) {
+    const value = values[index];
+    if (value === "--long") options.long = true;
+    if (value === "--goal") {
+      options.goal = values[index + 1];
+      index += 1;
+    }
+  }
+  return options;
+}

@@ -34,6 +34,10 @@ export async function initConfig() {
     path.resolve("NorthstarVault")
   );
   const ideasPerRun = Number(await ask(rl, "Ideas per run", "5"));
+  const sources = (await ask(rl, "Sources", "github,hackernews,arxiv"))
+    .split(",")
+    .map((source) => source.trim())
+    .filter(Boolean);
 
   rl.close();
 
@@ -42,6 +46,10 @@ export async function initConfig() {
     niche,
     provider,
     ideasPerRun,
+    sources,
+    maxSourcesPerCollector: 6,
+    maxSourcesTotal: 40,
+    minimumScore: 70,
     obsidianVault: path.resolve(obsidianVault)
   };
 

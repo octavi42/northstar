@@ -8,6 +8,8 @@ export async function doctor(config) {
   console.log(`Provider: ${provider.id}`);
   console.log(`Provider available: ${available ? "yes" : "no"}`);
   console.log(`Obsidian vault: ${config.obsidianVault}`);
+  console.log(`Sources: ${(config.sources ?? []).join(", ") || "github, hackernews, arxiv"}`);
+  console.log(`Ideas per run: ${config.ideasPerRun}`);
 
   if (!available && provider.id !== "mock") {
     console.log(provider.setupHint);

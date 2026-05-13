@@ -19,13 +19,16 @@ northstar leaderboard
 
 ## What It Does
 
-Northstar runs a simple idea-research pipeline:
+Northstar runs a resumable idea-research pipeline:
 
 1. Turns your niche and goal into research angles.
-2. Uses a subscription-backed CLI provider to generate candidate ideas.
-3. Critiques each idea from uniqueness, technical depth, market pain, and open-source traction.
-4. Scores and ranks the ideas.
-5. Writes Markdown notes and a leaderboard into Obsidian.
+2. Collects sources from GitHub, Hacker News, arXiv, and optionally Firecrawl.
+3. Extracts real problems from the collected sources.
+4. Generates candidate ideas from those problems.
+5. Runs novelty checks against adjacent repos and discussions.
+6. Critiques each idea from uniqueness, technical depth, market pain, and open-source traction.
+7. Scores and ranks the ideas.
+8. Writes Markdown notes and a leaderboard into Obsidian.
 
 ## Subscription-First Providers
 
@@ -57,8 +60,20 @@ northstar leaderboard
   "niche": "AI agents, agent security, evals, memory, developer tools",
   "provider": "claude-code",
   "ideasPerRun": 5,
+  "sources": ["github", "hackernews", "arxiv"],
+  "maxSourcesPerCollector": 6,
+  "maxSourcesTotal": 40,
+  "minimumScore": 70,
   "obsidianVault": "/Users/you/Obsidian/AI-Idea-Research"
 }
+```
+
+## Runtime Goals
+
+Override the configured goal for a single run:
+
+```bash
+northstar run --goal "Find 1% unique AI agent security tools"
 ```
 
 ## Obsidian Output
@@ -67,13 +82,25 @@ Northstar writes:
 
 ```text
 Ideas/
+Problems/
+Sources/
 Leaderboards/Top Ideas.md
 Runs/YYYY-MM-DD.md
 ```
 
 Each idea includes a pitch, score breakdown, critique, build path, and next action.
 
+## Firecrawl
+
+Firecrawl is optional. Add `firecrawl` to `sources` and set:
+
+```bash
+export FIRECRAWL_API_KEY=...
+```
+
+For a local Firecrawl-compatible server, set `firecrawlBaseUrl` in `northstar.config.json`.
+
 ## Status
 
-This is an early scaffold. The current pipeline is intentionally small and local-first.
-Next steps are web/GitHub/arXiv source collection, persistent run history, and stronger JSON repair.
+This is an early implementation. The pipeline is local-first, subscription-friendly,
+and stores run history in `.northstar/northstar.sqlite` when Node's built-in SQLite is available.
