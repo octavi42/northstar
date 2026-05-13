@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { initConfig, loadConfig } from "./config.js";
+import { initConfig, loadOrInitConfig } from "./config.js";
 import { doctor } from "./doctor.js";
 import { runPipeline } from "./pipeline.js";
 import { printLeaderboard } from "./obsidian.js";
@@ -14,19 +14,19 @@ async function main() {
   }
 
   if (command === "doctor") {
-    const config = await loadConfig();
+    const config = await loadOrInitConfig();
     await doctor(config);
     return;
   }
 
   if (command === "run") {
-    const config = await loadConfig();
+    const config = await loadOrInitConfig();
     await runPipeline(config, parseRunOptions(args));
     return;
   }
 
   if (command === "leaderboard") {
-    const config = await loadConfig();
+    const config = await loadOrInitConfig();
     await printLeaderboard(config);
     return;
   }

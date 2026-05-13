@@ -11,6 +11,10 @@ export async function doctor(config) {
   console.log(`Sources: ${(config.sources ?? []).join(", ") || "github, hackernews, arxiv"}`);
   console.log(`Ideas per run: ${config.ideasPerRun}`);
 
+  if (provider.id === "mock") {
+    console.log("Mode: mock output only. Use `northstar init` or edit northstar.config.json to choose claude-code or codex-cli for real research.");
+  }
+
   if (!available && provider.id !== "mock") {
     console.log(provider.setupHint);
   }

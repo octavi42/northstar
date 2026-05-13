@@ -11,11 +11,13 @@ git clone https://github.com/octavi42/northstar.git
 cd northstar
 npm install
 npm link
-northstar init
 northstar doctor
 northstar run
 northstar leaderboard
 ```
+
+On first use, `northstar doctor` or `northstar run` walks you through setup automatically.
+If your config is still using mock mode, Northstar offers to switch to Claude Code or Codex CLI.
 
 ## What It Does
 
@@ -49,6 +51,8 @@ northstar doctor
 northstar run
 northstar leaderboard
 ```
+
+`northstar init` can be run anytime to rewrite local configuration.
 
 ## Configuration
 
