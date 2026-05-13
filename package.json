@@ -1,0 +1,28 @@
+{
+  "name": "northstar",
+  "version": "0.1.0",
+  "description": "A subscription-friendly research agent that finds, critiques, ranks, and exports high-signal project ideas to Obsidian.",
+  "type": "module",
+  "bin": {
+    "northstar": "./src/cli.js"
+  },
+  "scripts": {
+    "start": "node ./src/cli.js",
+    "doctor": "node ./src/cli.js doctor",
+    "run": "node ./src/cli.js run",
+    "leaderboard": "node ./src/cli.js leaderboard"
+  },
+  "keywords": [
+    "ai",
+    "agents",
+    "research",
+    "obsidian",
+    "ideas",
+    "cli"
+  ],
+  "author": "octavi42",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
